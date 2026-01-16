@@ -60,11 +60,26 @@ export const geminiService = {
       }
     });
 
-      const result = JSON.parse(response.text);
+      let result;
+      try {
+        const responseText = response.text?.trim() || '';
+        if (!responseText) {
+          throw new Error('Empty response from AI');
+        }
+        result = JSON.parse(responseText);
+      } catch (parseError: any) {
+        console.error('JSON Parse Error:', parseError, 'Response:', response.text);
+        throw new Error(`Failed to parse AI response: ${parseError?.message || 'Invalid JSON'}`);
+      }
+      
+      if (!result || typeof result !== 'object') {
+        throw new Error('Invalid AI response format');
+      }
+      
       return {
         suggestedPriority: result.suggestedPriority as Priority,
-        reasoning: result.reasoning,
-        subtasks: result.subtasks
+        reasoning: result.reasoning || 'No reasoning provided',
+        subtasks: Array.isArray(result.subtasks) ? result.subtasks : []
       };
     } catch (error: any) {
       console.error('Gemini API Error:', error);

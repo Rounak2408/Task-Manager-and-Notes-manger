@@ -13,8 +13,19 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 
 const App: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>(() => {
-    const saved = localStorage.getItem('rounak_tasks');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('rounak_tasks');
+      if (!saved || saved === 'undefined' || saved === 'null') {
+        return [];
+      }
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      console.error('Error parsing tasks from localStorage:', error);
+      // Clear corrupted data
+      localStorage.removeItem('rounak_tasks');
+      return [];
+    }
   });
   
   const [filter, setFilter] = useState<FilterType>('all');
@@ -30,15 +41,32 @@ const App: React.FC = () => {
 
   // Load saved notes
   useEffect(() => {
-    const notes = localStorage.getItem('rounak_notes');
-    setSavedNotes(notes || '');
+    try {
+      const notes = localStorage.getItem('rounak_notes');
+      if (notes && notes !== 'undefined' && notes !== 'null') {
+        setSavedNotes(notes);
+      } else {
+        setSavedNotes('');
+      }
+    } catch (error) {
+      console.error('Error loading notes from localStorage:', error);
+      setSavedNotes('');
+    }
   }, []);
 
   // Listen for notes updates
   useEffect(() => {
     const handleStorageChange = () => {
-      const notes = localStorage.getItem('rounak_notes');
-      setSavedNotes(notes || '');
+      try {
+        const notes = localStorage.getItem('rounak_notes');
+        if (notes && notes !== 'undefined' && notes !== 'null') {
+          setSavedNotes(notes);
+        } else {
+          setSavedNotes('');
+        }
+      } catch (error) {
+        console.error('Error in storage change handler:', error);
+      }
     };
 
     // Listen for custom event when notes are saved
@@ -46,9 +74,13 @@ const App: React.FC = () => {
     
     // Also check periodically (for same-tab updates)
     const interval = setInterval(() => {
-      const notes = localStorage.getItem('rounak_notes');
-      if (notes !== savedNotes) {
-        setSavedNotes(notes || '');
+      try {
+        const notes = localStorage.getItem('rounak_notes');
+        if (notes && notes !== 'undefined' && notes !== 'null' && notes !== savedNotes) {
+          setSavedNotes(notes);
+        }
+      } catch (error) {
+        console.error('Error in storage interval check:', error);
       }
     }, 1000);
 
@@ -59,7 +91,13 @@ const App: React.FC = () => {
   }, [savedNotes]);
 
   useEffect(() => {
-    localStorage.setItem('rounak_tasks', JSON.stringify(tasks));
+    try {
+      if (tasks && Array.isArray(tasks)) {
+        localStorage.setItem('rounak_tasks', JSON.stringify(tasks));
+      }
+    } catch (error) {
+      console.error('Error saving tasks to localStorage:', error);
+    }
   }, [tasks]);
 
   // Get tasks with near due dates

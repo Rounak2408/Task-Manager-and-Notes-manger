@@ -31,8 +31,12 @@ const Notes: React.FC<NotesProps> = ({ isOpen, onClose }) => {
   useEffect(() => {
     if (isOpen && notes.trim().length > 0) {
       const timeoutId = setTimeout(() => {
-        localStorage.setItem('rounak_notes', notes);
-        window.dispatchEvent(new Event('notesUpdated'));
+        try {
+          localStorage.setItem('rounak_notes', notes);
+          window.dispatchEvent(new Event('notesUpdated'));
+        } catch (error) {
+          console.error('Error saving notes to localStorage:', error);
+        }
       }, 500); // Debounce auto-save
       
       return () => clearTimeout(timeoutId);
@@ -40,30 +44,39 @@ const Notes: React.FC<NotesProps> = ({ isOpen, onClose }) => {
   }, [notes, isOpen]);
 
   const handleSave = () => {
-    localStorage.setItem('rounak_notes', notes);
-    // Dispatch custom event to notify App component
-    window.dispatchEvent(new Event('notesUpdated'));
-    // Show a brief save confirmation
-    const saveBtn = document.getElementById('save-notes-btn');
-    if (saveBtn) {
-      const originalText = saveBtn.textContent;
-      saveBtn.textContent = '✓ Saved!';
-      setTimeout(() => {
-        if (saveBtn) saveBtn.textContent = originalText;
-      }, 1500);
+    try {
+      localStorage.setItem('rounak_notes', notes);
+      // Dispatch custom event to notify App component
+      window.dispatchEvent(new Event('notesUpdated'));
+      // Show a brief save confirmation
+      const saveBtn = document.getElementById('save-notes-btn');
+      if (saveBtn) {
+        const originalText = saveBtn.textContent;
+        saveBtn.textContent = '✓ Saved!';
+        setTimeout(() => {
+          if (saveBtn) saveBtn.textContent = originalText;
+        }, 1500);
+      }
+    } catch (error) {
+      console.error('Error saving notes:', error);
+      alert('Failed to save notes. Please try again.');
     }
   };
 
   const handleNewNote = () => {
-    // Save current notes before clearing
-    if (notes.trim().length > 0) {
-      localStorage.setItem('rounak_notes', notes);
-      window.dispatchEvent(new Event('notesUpdated'));
+    try {
+      // Save current notes before clearing
+      if (notes.trim().length > 0) {
+        localStorage.setItem('rounak_notes', notes);
+        window.dispatchEvent(new Event('notesUpdated'));
+      }
+      // Clear editor for new note
+      setNotes('');
+      setAiSuggestion('');
+      setAiMode(null);
+    } catch (error) {
+      console.error('Error in handleNewNote:', error);
     }
-    // Clear editor for new note
-    setNotes('');
-    setAiSuggestion('');
-    setAiMode(null);
   };
 
   const handleAIImprove = async () => {
